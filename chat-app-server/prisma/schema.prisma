@@ -15,11 +15,13 @@ datasource db {
 }
 
 model User {
-  id Int @id @default(autoincrement())
+  id String @id @default(uuid())
 
   email          String @unique
   name           String @unique
   hashedPassword String
+
+  hashedRefreshToken String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -31,7 +33,7 @@ model User {
 }
 
 model Chat {
-  id Int @id @default(autoincrement())
+  id String @id @default(uuid())
 
   name     String?
   users    User[]
@@ -44,14 +46,14 @@ model Chat {
 }
 
 model Message {
-  id Int @id @default(autoincrement())
+  id String @id @default(uuid())
 
   content String
   chat    Chat   @relation(fields: [chatId], references: [id])
   user    User   @relation(fields: [userId], references: [id])
 
-  chatId Int
-  userId Int
+  chatId String
+  userId String
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
