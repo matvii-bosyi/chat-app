@@ -115,6 +115,23 @@ Auth endpoints (login/register/google/verify/resend) all have explicit `@Throttl
 
 **`@CurrentUser()`** reads `request.user`; `JwtStrategy.validate` re-queries the DB to confirm the user still exists.
 
+## API endpoints
+
+`protected` = needs access token (global guard); `public` = `@Public()`.
+
+| Method | Path | Access | Input | Returns |
+|--------|------|--------|-------|---------|
+| POST | `/auth/register` | public · 5/min | `{ email, password, name }` | `{ user, emailSent, message }` (no tokens) |
+| GET | `/auth/verify-email` | public · 10/min | `?token=` | `{ success, message }` |
+| POST | `/auth/resend-verification` | public · 3/min | `{ email }` | `{ message }` (generic, no enumeration) |
+| POST | `/auth/login` | public · 5/min | `{ email, password }` | `{ accessToken }` + refresh cookie |
+| POST | `/auth/refresh` | public + RefreshJwtGuard · 10/min | refresh cookie | `{ accessToken }` + rotated cookie |
+| GET | `/auth/google` | public | — | 302 → Google consent |
+| GET | `/auth/google/callback` | public | — | 302 → `CORS_ORIGIN` + refresh cookie |
+| POST | `/auth/logout` | protected | refresh cookie | `{ success }` — ends this session |
+| POST | `/auth/logout-all` | protected | — | `{ success }` — ends all sessions |
+| GET | `/users/me` | protected | — | `{ id, email, name, createdAt, updatedAt }` |
+
 ## Schema highlights (`prisma/schema.prisma`)
 
 ```prisma
