@@ -4,7 +4,7 @@ import { Strategy } from 'passport-jwt';
 import { type Request } from 'express';
 import { type ConfigType } from '@nestjs/config';
 import refreshJwtConfig from '../config/refresh-jwt.config';
-import { AuthJwtPayload, RefreshRequestUser } from '../types/auth-jwtPayload';
+import { RefreshJwtPayload, RefreshRequestUser } from '../types/auth-jwtPayload';
 
 @Injectable()
 export class RefreshJwtStrategy extends PassportStrategy(
@@ -23,10 +23,10 @@ export class RefreshJwtStrategy extends PassportStrategy(
     });
   }
 
-  validate(req: Request, payload: AuthJwtPayload): RefreshRequestUser {
+  validate(req: Request, payload: RefreshJwtPayload): RefreshRequestUser {
     const refreshToken = req?.cookies?.refreshToken;
     if (!refreshToken) throw new UnauthorizedException('No refresh token');
 
-    return { id: payload.id, refreshToken };
+    return { id: payload.id, jti: payload.jti, refreshToken };
   }
 }

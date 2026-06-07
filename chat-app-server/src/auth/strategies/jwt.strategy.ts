@@ -1,17 +1,17 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, ExtractJwt } from 'passport-jwt';
 import jwtConfig from '../config/jwt.config';
 import { type ConfigType } from '@nestjs/config';
-import { AuthService } from '../auth.service';
+import { UsersService } from '../../users/users.service';
 import { AuthJwtPayload, RequestUser } from '../types/auth-jwtPayload';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     @Inject(jwtConfig.KEY)
-    private jwtConfiguration: ConfigType<typeof jwtConfig>,
-    private authService: AuthService,
+    jwtConfiguration: ConfigType<typeof jwtConfig>,
+    private readonly usersService: UsersService,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -20,7 +20,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  validate(payload: AuthJwtPayload): RequestUser {
-    return { id: payload.id };
+  // Runs on every authenticated request: confirm the user still exists,
+  // so a deleted account can't keep using a token until it expires.
+  async validate(payload: AuthJwtPayload): Promise<RequestUser> {
+    const user = await this.usersService.findUserById(payload.id);
+    if (!user) throw new UnauthorizedException('User no longer exists');
+
+    return { id: user.id };
   }
 }

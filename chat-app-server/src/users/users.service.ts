@@ -41,9 +41,29 @@ export class UsersService {
     });
   }
 
-  async findUserByName(name: string) {
+  async findUserByGoogleId(googleId: string) {
     return this.prisma.user.findUnique({
-      where: { name },
+      where: { googleId },
+    });
+  }
+
+  // Attaches a Google identity to an existing account. The email is trusted
+  // (Google only returns verified emails), so we mark it verified too.
+  async linkGoogleAccount(id: string, googleId: string) {
+    return this.prisma.user.update({
+      where: { id },
+      data: { googleId, emailVerified: true },
+    });
+  }
+
+  // Creates an account that signs in via Google only — no password.
+  async createGoogleUser(data: {
+    email: string;
+    name: string;
+    googleId: string;
+  }) {
+    return this.prisma.user.create({
+      data: { ...data, emailVerified: true },
     });
   }
 
@@ -70,10 +90,10 @@ export class UsersService {
     });
   }
 
-  async updateRefreshToken(id: string, hashedRefreshToken: string | null) {
+  async markEmailVerified(id: string) {
     return this.prisma.user.update({
       where: { id },
-      data: { hashedRefreshToken },
+      data: { emailVerified: true },
     });
   }
 
