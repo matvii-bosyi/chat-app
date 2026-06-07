@@ -11,27 +11,45 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 model User {
-  id Int @id @default(autoincrement())
+  id String @id @default(uuid())
 
-  email          String @unique
-  name           String @unique
-  hashedPassword String
+  email          String  @unique
+  name           String
+  hashedPassword String?
+  googleId       String? @unique
+
+  emailVerified Boolean @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  messages Message[]
-  chats    Chat[]
+  messages      Message[]
+  chats         Chat[]
+  refreshTokens RefreshToken[]
 
   @@map("users")
 }
 
+model RefreshToken {
+  id          String @id @default(uuid())
+  hashedToken String
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
 model Chat {
-  id Int @id @default(autoincrement())
+  id String @id @default(uuid())
 
   name     String?
   users    User[]
@@ -44,14 +62,14 @@ model Chat {
 }
 
 model Message {
-  id Int @id @default(autoincrement())
+  id String @id @default(uuid())
 
   content String
   chat    Chat   @relation(fields: [chatId], references: [id])
   user    User   @relation(fields: [userId], references: [id])
 
-  chatId Int
-  userId Int
+  chatId String
+  userId String
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

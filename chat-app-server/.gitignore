@@ -46,6 +46,10 @@ lerna-debug.log*
 .temp
 .tmp
 
+# SQLite database (generated — rebuild from prisma migrations)
+*.db
+*.db-journal
+
 # Runtime data
 pids
 *.pid

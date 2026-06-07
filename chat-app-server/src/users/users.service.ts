@@ -1,14 +1,38 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findUserById(id: number) {
+  async findUserById(id: string) {
     return this.prisma.user.findUnique({
       where: { id },
     });
+  }
+
+  async getProfile(id: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return user;
   }
 
   async findUserByEmail(email: string) {
@@ -17,40 +41,42 @@ export class UsersService {
     });
   }
 
-  async findUserByName(name: string) {
+  async findUserByGoogleId(googleId: string) {
     return this.prisma.user.findUnique({
-      where: { name },
+      where: { googleId },
     });
   }
 
-  async createUser(userData: {
-    name: string;
-    email: string;
-    hashedPassword: string;
-  }) {
-    if (await this.findUserByName(userData.name)) {
-      throw new Error('User already exists');
-    }
-    if (await this.findUserByEmail(userData.email)) {
-      throw new Error('Email already exists');
-    }
+  // Attaches a Google identity to an existing account. The email is trusted
+  // (Google only returns verified emails), so we mark it verified too.
+  async linkGoogleAccount(id: string, googleId: string) {
+    return this.prisma.user.update({
+      where: { id },
+      data: { googleId, emailVerified: true },
+    });
+  }
 
+  // Creates an account that signs in via Google only — no password.
+  async createGoogleUser(data: {
+    email: string;
+    name: string;
+    googleId: string;
+  }) {
+    return this.prisma.user.create({
+      data: { ...data, emailVerified: true },
+    });
+  }
+
+  async createUser(userData: CreateUserDto) {
     return this.prisma.user.create({
       data: userData,
     });
   }
 
-  async updateUser(
-    id: number,
-    userData: {
-      name?: string;
-      email?: string;
-      hashedPassword?: string;
-    },
-  ) {
+  async updateUser(id: string, userData: UpdateUserDto) {
     const user = await this.findUserById(id);
     if (!user) {
-      throw new Error('User not found');
+      throw new NotFoundException('User not found');
     }
 
     const { name, email, hashedPassword } = userData;
@@ -64,9 +90,16 @@ export class UsersService {
     });
   }
 
-  async deleteUser(id: number) {
+  async markEmailVerified(id: string) {
+    return this.prisma.user.update({
+      where: { id },
+      data: { emailVerified: true },
+    });
+  }
+
+  async deleteUser(id: string) {
     if (!(await this.findUserById(id))) {
-      throw new Error('User not found');
+      throw new NotFoundException('User not found');
     }
 
     return this.prisma.user.delete({

@@ -1,26 +1,14 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Param,
-  ParseIntPipe,
-} from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { UsersService } from './users.service';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { RequestUser } from '../auth/types/auth-jwtPayload';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Post()
-  async createUser(
-    @Body() userData: { name: string; email: string; hashedPassword: string },
-  ) {
-    return this.usersService.createUser(userData);
-  }
-
-  @Get(':id')
-  async getUserById(@Param('id', ParseIntPipe) id: number) {
-    return this.usersService.findUserById(id);
+  @Get('me')
+  getProfile(@CurrentUser() user: RequestUser) {
+    return this.usersService.getProfile(user.id);
   }
 }
